@@ -68,5 +68,6 @@ Ethan tested the custom Excalidraw build on his Android tablet and asked for a n
 - [x] Implement straight-line highlighter with preview/final opacity (StudyHighlighterLine.ts, capture-phase listeners active only in locked highlighter mode)
 - [x] Unit tests scripts/testing/study/studyHighlighterLine.test.mjs: 7/7 pass (preview opacity, final opacity fallback, free angle, Shift snap, tap discard, geometry, preview-to-final transition)
 - [x] Build succeeded (dist/main.js 5191184 bytes); CSS lint passed; ESLint clean on changed files; test:contracts 1/1, test:bundle 5/5, test:drawing-load-error 4/4, test:markdown-embeds 45/45. Not yet tested interactively on the tablet.
-- [ ] Commit and push
-- [ ] Install to Google Drive Study vault and verify four files
+- [x] Commit 6a02f647 and push feat/highlighter-straight-line-drag to origin
+- [x] Installed main.js, manifest.json, styles.css into the Google Drive JW Study plugin folder (previous installed files backed up to D:\Backups\GDrive-Study-excalidraw-before-line-highlighter-2026-12-19). Drive list_folder shows data.json 28023, main.js 5191184, manifest.json 470, styles.css 412011, no duplicates. data.json and drawings unchanged. community-plugins.json lists ink and obsidian-excalidraw-plugin.
+- [ ] Ethan: reload Obsidian on the tablet and test the straight-line highlighter.
