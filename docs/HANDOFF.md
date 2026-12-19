@@ -38,7 +38,9 @@ This is Ethan's personal fork (https://github.com/estidley/obsidian-excalidraw-p
 - [x] Highlighter mode + 5-color highlighter swatch, customizable (built-in highlighter pen, opacity 40 by default via studyHighlighterOpacity, previous opacity restored on exit)
 - [x] PDF auto-import button in the rail (pick PDF, all pages, saved defaults, vertical stack, locked; settings not modified)
 - [x] Build: npm run build succeeded (dist/main.js, dist/manifest.json id obsidian-excalidraw-plugin 2.30.1, dist/styles.css). Tests: test:contracts 1/1, test:bundle 5/5, test:drawing-load-error 4/4, test:markdown-embeds 45/45 passed; stylelint passed. test:fast and test:settings could not run: installed Node v26.12.1 rejects --experimental-transform-types. ESLint on changed files reports 5 pre-existing no-unsafe errors in InsertPDFModal getMaxSelectedPageDimensions (untouched code). Not yet tested interactively on the Android tablet.
-- [ ] Commit and push branch
-- [ ] Install into Study vault and verify existing notes
+- [x] Commit 093af5a0 and push branch feat/study-drawing-pdf-tools to estidley/obsidian-excalidraw-plugin
+- [x] Installed dist main.js, manifest.json, styles.css into G:\My Drive\Obsidian\JW Study\.obsidian\plugins\obsidian-excalidraw-plugin (hashes match build). data.json left byte-identical. Plugin listed in community-plugins.json. Both existing drawings unchanged and their compressed-json parses as valid excalidraw scenes (198 and 2 elements).
+- [ ] Ethan: reload Obsidian on the tablet (or restart the app) and try the new rail buttons, swatches and PDF auto-import. Not yet tested interactively.
+- [ ] Note: a future community update of Excalidraw would overwrite this custom build; restore from the branch build if that happens.
 
-Last updated: 2026-12-19 10:55 AM CT
+Last updated: 2026-12-19 10:41 AM CT
