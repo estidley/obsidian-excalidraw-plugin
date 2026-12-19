@@ -43,4 +43,30 @@ This is Ethan's personal fork (https://github.com/estidley/obsidian-excalidraw-p
 - [ ] Ethan: reload Obsidian on the tablet (or restart the app) and try the new rail buttons, swatches and PDF auto-import. Not yet tested interactively.
 - [ ] Note: a future community update of Excalidraw would overwrite this custom build; restore from the branch build if that happens.
 
-Last updated: 2026-12-19 10:41 AM CT
+Last updated: 2026-12-19 11:29 AM CT
+
+
+## Follow-up: straight-line highlighter drag (branch feat/highlighter-straight-line-drag)
+
+### 1. Overview
+Ethan tested the custom Excalidraw build on his Android tablet and asked for a new highlighter behavior. This work continues on a NEW branch `feat/highlighter-straight-line-drag`, created off `feat/study-drawing-pdf-tools` in `D:\repos\obsidian-excalidraw-plugin` on AETERNUM, and is installed into the Google Drive Study vault `My Drive / Obsidian / JW Study` (plugin folder id `1RU2-Pi9DPPhGIn_PeEc1dmWbnSgu4Ya2`).
+
+### 2. Ethan's instruction and goal
+"Can we make the highlighter start into a line and can adjust the line while adjusting it should also be lighteropacity while adjusting then when let go it solidifies into the correct opacity and save the highlight"
+
+### 3. Red-team (before coding)
+- Input: capture-phase pointer listeners on the view container swallow canvas pointer events only while locked highlighter mode is active, so Excalidraw's freedraw does not start. UI buttons, labels, modals are ignored so swatches and toolbar still work.
+- Multi-touch: a second pointer during a drag cancels the preview. In pen mode, finger touches do not start a highlight (palm rejection). pointercancel removes the preview without saving. Listeners are removed on menu destroy.
+- Geometry: standard Excalidraw `line` element from drag start to current point, free angle, updated live. Holding Shift snaps near-horizontal/near-vertical drags. Thick stroke (default 20, optional setting studyHighlighterLineWidth), roughness 0, inserted behind existing content so text stays readable.
+- Opacity: preview = half of configured highlighter opacity (40 -> 20). On release the preview is removed (not recorded in undo) and the final line is added at the configured opacity as one undoable step and saved. Taps / drags shorter than 4 scene units are discarded.
+- Mode: stays in locked highlighter mode after release. Swatch color is read from the current stroke color set by the swatch. Pen drawing mode is unaffected because the listeners only act in highlighter mode.
+- Compatibility: line elements and opacity are standard; no new required settings; data.json and .excalidraw.md formats unchanged.
+
+### 4. Checklist
+- [x] New branch feat/highlighter-straight-line-drag off feat/study-drawing-pdf-tools
+- [x] Red-team recorded
+- [x] Implement straight-line highlighter with preview/final opacity (StudyHighlighterLine.ts, capture-phase listeners active only in locked highlighter mode)
+- [x] Unit tests scripts/testing/study/studyHighlighterLine.test.mjs: 7/7 pass (preview opacity, final opacity fallback, free angle, Shift snap, tap discard, geometry, preview-to-final transition)
+- [x] Build succeeded (dist/main.js 5191184 bytes); CSS lint passed; ESLint clean on changed files; test:contracts 1/1, test:bundle 5/5, test:drawing-load-error 4/4, test:markdown-embeds 45/45. Not yet tested interactively on the tablet.
+- [ ] Commit and push
+- [ ] Install to Google Drive Study vault and verify four files

@@ -12,6 +12,11 @@ import { PenStyle } from "src/types/penTypes";
 import type ExcalidrawView from "src/view/ExcalidrawView";
 import ExcalidrawPlugin from "../../../core/main";
 import { resetStrokeOptions, setPen } from "./ObsidianMenu";
+import { StudyHighlighterLine } from "./StudyHighlighterLine";
+import {
+  DEFAULT_HIGHLIGHTER_LINE_WIDTH,
+  clampOpacity,
+} from "./studyHighlighterLineGeometry";
 
 /**
  * Study tools for Ethan (Android tablet + stylus):
@@ -129,12 +134,38 @@ export class StudyTools {
   private opacityBefore: number | null = null;
   private pressTimer: number | null = null;
   private longPressed = false;
+  private lineTool: StudyHighlighterLine | null = null;
 
   constructor(
     private plugin: ExcalidrawPlugin,
     private view: ExcalidrawView,
     private requestRender: () => void,
-  ) {}
+  ) {
+    this.lineTool = new StudyHighlighterLine(view, {
+      isHighlighterActive: () => this.isHighlighterActive(),
+      highlighterColor: () => this.currentHighlighterColor(),
+      highlighterOpacity: () => this.highlighterOpacity(),
+      lineWidth: () => this.lineWidth(),
+    });
+    this.lineTool.attach();
+  }
+
+  private isHighlighterActive(): boolean {
+    const api = this.api();
+    if (!api || this.mode !== "highlighter") return false;
+    return api.getAppState().activeTool.type === "freedraw";
+  }
+
+  private currentHighlighterColor(): string {
+    const api = this.api();
+    const c = api?.getAppState().currentItemStrokeColor;
+    return this.hiColor ?? c ?? this.highlighterSwatches()[0];
+  }
+
+  private lineWidth(): number {
+    const w = this.plugin.settings.studyHighlighterLineWidth;
+    return typeof w === "number" && w > 0 && w <= 100 ? w : DEFAULT_HIGHLIGHTER_LINE_WIDTH;
+  }
 
   private api(): ExcalidrawImperativeAPI | null {
     return this.view?.excalidrawAPI ?? null;
@@ -155,10 +186,10 @@ export class StudyTools {
   }
 
   private highlighterOpacity(): number {
-    const v = this.plugin.settings.studyHighlighterOpacity;
-    return typeof v === "number" && v > 0 && v <= 100
-      ? v
-      : DEFAULT_STUDY_HIGHLIGHTER_OPACITY;
+    return clampOpacity(
+      this.plugin.settings.studyHighlighterOpacity,
+      DEFAULT_STUDY_HIGHLIGHTER_OPACITY,
+    );
   }
 
   private rememberLock(st: AppState) {
@@ -433,6 +464,8 @@ export class StudyTools {
   }
 
   public destroy() {
+    this.lineTool?.detach();
+    this.lineTool = null;
     this.clearPress();
   }
 }
