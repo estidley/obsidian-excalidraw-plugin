@@ -23,6 +23,8 @@ import {
   getFreedrawStrokeWidthByKey,
 } from "src/utils/excalidrawAutomateUtils";
 import { ToolsPanel } from "./ToolsPanel";
+import { StudyTools } from "./StudyTools";
+import { openStudyPDFAutoImport } from "src/shared/Dialogs/StudyPDFAutoImport";
 import { getScriptIcon } from "./scriptIcon";
 
 /** Aliased to the fork's canonical type (packages/excalidraw/types.ts) so
@@ -141,6 +143,21 @@ export class ObsidianMenu {
   private activePens: Record<number, PenStyle> = {};
   private activePenIndex: number | null = null;
   private pendingPenActivation = false;
+  private studyTools: StudyTools | null = null;
+  private getStudyTools(): StudyTools {
+    if (!this.studyTools) {
+      this.studyTools = new StudyTools(
+    this.plugin,
+    this.view,
+    () =>
+      this.view.excalidrawAPI?.updateScene({
+        appState: {},
+        captureUpdate: CaptureUpdateAction.NEVER,
+      }),
+      );
+    }
+    return this.studyTools;
+  }
   private longpressTimeout: { [key: number]: number } = {};
   private prevClickTimestamp: number = 0;
   constructor(
@@ -442,6 +459,11 @@ export class ObsidianMenu {
           isFullscreen ? ICONS.exitFullScreen : ICONS.gotoFullScreen,
           () => this.actionToggleFullscreen(),
         )}
+        {this.getStudyTools().render(isMobile, appState)}
+        {renderAction("Auto-import PDF (all pages, default settings)", ICONS.insertPDF, () => {
+          this.view.setCurrentPositionToCenter();
+          openStudyPDFAutoImport(this.plugin, this.view);
+        })}
         {this.renderCustomPens(isMobile, appState)}
         {this.renderPinnedScriptButtons(isMobile, appState)}
       </>
@@ -449,6 +471,8 @@ export class ObsidianMenu {
   }
 
   destroy() {
+    this.studyTools?.destroy();
+    this.studyTools = null;
     Object.values(this.longpressTimeout).forEach((t) =>
       this.view.ownerWindow.clearTimeout(t),
     );

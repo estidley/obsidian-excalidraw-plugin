@@ -3,7 +3,7 @@ import {
   ExcalidrawImageElement,
 } from "@zsviczian/excalidraw/types/element/src/types";
 import { Mutable } from "@zsviczian/excalidraw/types/common/src/utility-types";
-import { ButtonComponent, TFile, ToggleComponent } from "obsidian";
+import { ButtonComponent, Notice, TFile, ToggleComponent } from "obsidian";
 import ExcalidrawView from "../../view/ExcalidrawView";
 import ExcalidrawPlugin from "../../core/main";
 import { getPDFDoc } from "src/utils/fileUtils";
@@ -50,6 +50,119 @@ export class InsertPDFModal extends Modal {
     super.open();
   }
 
+
+  /**
+   * Study tools (Ethan fork): import every page of a PDF with the saved
+   * default import settings, stacked vertically (1 column) and locked,
+   * without opening the settings dialog and without changing settings.
+   */
+  public async autoImport(file: TFile): Promise<void> {
+    const view = this.view;
+    const plugin = this.plugin;
+    if (!view || !plugin || !file || file.extension.toLowerCase() !== "pdf") {
+      return;
+    }
+    await plugin.loadSettings();
+    this.borderBox = plugin.settings.pdfBorderBox;
+    this.frame = this.borderBox ? false : plugin.settings.pdfFrame;
+    this.gapSize = plugin.settings.pdfGapSize;
+    this.groupPages = plugin.settings.pdfGroupPages;
+    this.importScale = plugin.settings.pdfImportScale;
+    // Vertical stack of locked pages.
+    this.direction = "right";
+    this.numColumns = 1;
+    this.numRows = 1;
+    this.lockAfterImport = true;
+    this.dirty = false;
+    this.pdfFile = file;
+    const notice = new Notice("Importing " + file.name + "...", 0);
+    try {
+      this.pdfDoc = await getPDFDoc(file);
+      if (!this.pdfDoc) {
+        new Notice("Could not open " + file.name);
+        return;
+      }
+      const numPages = this.pdfDoc.numPages;
+      this.pagesToImport = [];
+      for (let i = 1; i <= numPages; i++) {
+        this.pagesToImport.push(i);
+      }
+      if (numPages > 15) {
+        notice.setMessage("Importing " + numPages + " pages from " + file.name + ". This may take a while.");
+      }
+      const ea = getEA(view);
+      let column = 0;
+      let row = 0;
+      await this.loadPageDimensions(this.pagesToImport);
+      const maxPageDimensions = this.getMaxSelectedPageDimensions();
+      const cellWidth = Math.round(maxPageDimensions.width * this.importScale);
+      const cellHeight = Math.round(maxPageDimensions.height * this.importScale);
+      if (cellWidth === 0 || cellHeight === 0) {
+        new Notice("Could not read the page size of " + file.name);
+        ea.destroy();
+        return;
+      }
+      for (let i = 0; i < this.pagesToImport.length; i++) {
+        const page = this.pagesToImport[i];
+        const dims = this.pageDimensionsByPage.get(page) ?? maxPageDimensions;
+        const imgWidth = Math.round(dims.width * this.importScale);
+        const imgHeight = Math.round(dims.height * this.importScale);
+        const topX = Math.round(cellWidth * column + this.gapSize * column);
+        const topY = Math.round(cellHeight * row + this.gapSize * row);
+        ea.setStyle({ strokeColor: this.borderBox ? "#000000" : "transparent" });
+        const boxID = ea.addRect(topX, topY, imgWidth, imgHeight);
+        const boxEl = ea.getElement(boxID) as Mutable<ExcalidrawElement>;
+        boxEl.locked = true;
+        const imageID = await ea.addImage(
+          topX,
+          topY,
+          file.path + "#page=" + page,
+          false,
+          false,
+        );
+        const imgEl = ea.getElement(imageID) as Mutable<ExcalidrawImageElement>;
+        imgEl.width = imgWidth;
+        imgEl.height = imgHeight;
+        imgEl.locked = true;
+        ea.addToGroup([boxID, imageID]);
+        if (this.frame) {
+          const frameID = ea.addFrame(topX, topY, imgWidth, imgHeight, String(page));
+          const frameEl = ea.getElement(frameID) as Mutable<NamedExcalidrawFrameElement>;
+          frameEl.frameRole = "marker";
+          frameEl.link = file.path + "#page=" + page;
+          ea.addToGroup([frameID, boxID, imageID]);
+        }
+        row++;
+      }
+      if (this.groupPages) {
+        const ids = ea
+          .getElements()
+          .filter((el) => !this.frame || el.type === "frame")
+          .map((el) => el.id);
+        ea.addToGroup(ids);
+      }
+      await ea.addElementsToView(true, true, false);
+      const api = ea.getExcalidrawAPI();
+      const ids = ea.getElements().map((el) => el.id);
+      const viewElements = ea
+        .getViewElements()
+        .filter((el) => ids.includes(el.id));
+      api.selectElements(viewElements);
+      api.zoomToFit(viewElements);
+      ea.destroy();
+      new Notice("Imported " + numPages + " page" + (numPages === 1 ? "" : "s") + " from " + file.name);
+    } catch (err) {
+      log(err);
+      new Notice("PDF auto-import failed for " + file.name);
+    } finally {
+      notice.hide();
+      if (this.pdfDoc) {
+        void this.pdfDoc.destroy();
+        this.pdfDoc = null;
+      }
+      this.pageDimensionsByPage.clear();
+    }
+  }
   onOpen(): void {
     this.containerEl.classList.add("excalidraw-release");
     this.titleEl.setText(`Import PDF`);

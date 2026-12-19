@@ -234,6 +234,12 @@ export interface ExcalidrawSettings {
   sidepanelOpenInPopout: boolean;
   customPens: PenStyle[];
   numberOfCustomPens: number;
+  /** Study tools (Ethan fork): up to 5 pen swatch colors. */
+  studyPenSwatches?: string[];
+  /** Study tools (Ethan fork): up to 5 highlighter swatch colors. */
+  studyHighlighterSwatches?: string[];
+  /** Study tools (Ethan fork): highlighter opacity 1-100. */
+  studyHighlighterOpacity?: number;
   pdfScale: number;
   pdfBorderBox: boolean;
   pdfFrame: boolean;
@@ -609,6 +615,9 @@ export const DEFAULT_SETTINGS: ExcalidrawSettings = {
     { ...PENS.default },
   ],
   numberOfCustomPens: 0,
+  studyPenSwatches: ["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00"],
+  studyHighlighterSwatches: ["#ffec99", "#ffc078", "#d0bfff", "#a5d8ff", "#b2f2bb"],
+  studyHighlighterOpacity: 40,
   pdfScale: 4,
   pdfBorderBox: true,
   pdfFrame: false,

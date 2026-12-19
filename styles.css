@@ -3865,3 +3865,16 @@ button.excalidraw-font-picker {
     padding-inline: 0;
   }
 }
+
+/* Study tools (Ethan fork): swatches reuse Excalidraw's color-picker__button look inside a standard 2rem rail cell */
+.excalidraw .study-swatch-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-touch-callout: none;
+}
+
+.excalidraw .study-swatch-cell .color-picker__button {
+  pointer-events: none;
+}
